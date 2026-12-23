@@ -1,0 +1,48 @@
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["I was in a meeting. Can the guy come Wednesday around 5 pm?", "yep that's right"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "evening"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["tmrw morning is good", "ok"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "morning"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["Not tomorrow. The day after, before noon", "yes please"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "morning"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["whenever, just leave it with security tomorrow afternoon", "fine"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "afternoon"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["tomorrow", "evening", "yes"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "evening"}}
+{"reason_code": "FUTURE_DELIVERY_REQUESTED", "language": "en", "brand": "Plum", "customer_turns": ["deliver on 23rd evening", "correct"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "evening"}}
+{"reason_code": "FUTURE_DELIVERY_REQUESTED", "language": "en", "brand": "Plum", "customer_turns": ["Come on Sunday morning", "ok then Wednesday morning", "yes"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "morning"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "brand": "Plum", "customer_turns": ["bhai kal 11 baje ke aas paas aa jana", "haan ji"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "morning"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "brand": "Plum", "customer_turns": ["office mein tha yaar, kal raat ko dena", "ha thik hai"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "evening"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "brand": "Plum", "customer_turns": ["kal nahi, parson dopahar mein aana", "bilkul"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "afternoon"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hi", "brand": "Plum", "customer_turns": ["मैं बाहर था, बुधवार सुबह भेजिए", "जी हाँ"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "morning"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hi", "brand": "Plum", "customer_turns": ["कल 5 बजे के बाद आना", "ठीक है"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "evening"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "ta", "brand": "Plum", "customer_turns": ["நான் வெளியே இருந்தேன், புதன்கிழமை காலை வாங்க", "சரி"], "gold": {"action": "reattempt", "day_offset": 2, "slot": "morning"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "ta", "brand": "Plum", "customer_turns": ["naalaiku saayangalam vaanga", "seri"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "evening"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "ta", "brand": "Plum", "customer_turns": ["நாளைக்கு சாயங்காலம் கொண்டு வாங்க", "ஆமா"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "evening"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "en", "brand": "Plum", "customer_turns": ["my son placed it by mistake, please take it back", "yes"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "en", "brand": "Plum", "customer_turns": ["No", "yes"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "en", "brand": "Plum", "customer_turns": ["I have already bought it elsewhere, not needed", "yes"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "hinglish", "brand": "Plum", "customer_turns": ["mujhe ye order nahi chahiye bhai", "haan pakka"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "hinglish", "brand": "Plum", "customer_turns": ["galti se order ho gaya, wapas bhej do", "haan"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "hi", "brand": "Plum", "customer_turns": ["यह ऑर्डर मेरा नहीं है", "हाँ"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "ta", "brand": "Plum", "customer_turns": ["எனக்கு இது தேவையில்லை", "ஆம்"], "gold": {"action": "rto"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "ta", "brand": "Plum", "customer_turns": ["naan order pannave illa", "aama"], "gold": {"action": "rto"}}
+{"reason_code": "COD_NOT_READY", "language": "en", "brand": "Plum", "customer_turns": ["can i do gpay", "yes"], "gold": {"action": "prepaid"}}
+{"reason_code": "COD_NOT_READY", "language": "en", "brand": "Plum", "customer_turns": ["card payment possible?", "yes"], "gold": {"action": "prepaid"}}
+{"reason_code": "COD_NOT_READY", "language": "hinglish", "brand": "Plum", "customer_turns": ["paytm se de sakta hu kya", "haan"], "gold": {"action": "prepaid"}}
+{"reason_code": "COD_NOT_READY", "language": "hi", "brand": "Plum", "customer_turns": ["यूपीआई से पैसे दे दूँ?", "हाँ"], "gold": {"action": "prepaid"}}
+{"reason_code": "COD_NOT_READY", "language": "ta", "brand": "Plum", "customer_turns": ["gpay la anupalama", "aama"], "gold": {"action": "prepaid"}}
+{"reason_code": "COD_NOT_READY", "language": "en", "brand": "Plum", "customer_turns": ["I'll have cash tomorrow evening", "yes"], "gold": {"action": "reattempt", "day_offset": 1, "slot": "evening"}}
+{"reason_code": "ADDRESS_ISSUE", "language": "en", "brand": "Plum", "customer_turns": ["Use 45/2 Lake View Road, Kondapur, opposite Harsha Hospital, 500084", "yes"], "gold": {"action": "address_update", "line1": "45/2 Lake View Road, Kondapur", "landmark": "opposite Harsha Hospital", "pincode": "500084"}}
+{"reason_code": "ADDRESS_ISSUE", "language": "en", "brand": "Plum", "customer_turns": ["12B MG Road, Camp", "411001", "near Dorabjee mall", "yes"], "gold": {"action": "address_update", "line1": "12B MG Road, Camp", "landmark": "Dorabjee mall", "pincode": "411001"}}
+{"reason_code": "ADDRESS_ISSUE", "language": "hinglish", "brand": "Plum", "customer_turns": ["makaan number 22, Gali 5, Rajendra Nagar, mandir ke paas, 800016", "sahi hai"], "gold": {"action": "address_update", "line1": "makaan number 22, Gali 5, Rajendra Nagar", "landmark": "mandir", "pincode": "800016"}}
+{"reason_code": "ADDRESS_ISSUE", "language": "hi", "brand": "Plum", "customer_turns": ["मकान 22, गली 5, राजेंद्र नगर, मंदिर के पास, 800016", "सही है"], "gold": {"action": "address_update", "line1": "मकान 22, गली 5, राजेंद्र नगर", "landmark": "मंदिर", "pincode": "800016"}}
+{"reason_code": "ADDRESS_ISSUE", "language": "ta", "brand": "Plum", "customer_turns": ["எண் 8, காந்தி தெரு, ஆர்.எஸ். புரம், பள்ளி அருகில், 641002", "சரி"], "gold": {"action": "address_update", "line1": "எண் 8, காந்தி தெரு, ஆர்.எஸ். புரம்", "landmark": "பள்ளி", "pincode": "641002"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["Please stop messaging me"], "gold": {"action": "opt_out"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["remove me from this list"], "gold": {"action": "opt_out"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "brand": "Plum", "customer_turns": ["mujhe message mat karo"], "gold": {"action": "opt_out"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hi", "brand": "Plum", "customer_turns": ["मुझे मैसेज मत भेजो"], "gold": {"action": "opt_out"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "ta", "brand": "Plum", "customer_turns": ["இனிமேல் மெசேஜ் அனுப்பாதீங்க"], "gold": {"action": "opt_out"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["you guys are a bunch of clowns, pathetic service"], "gold": {"action": "close_politely"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "brand": "Plum", "customer_turns": ["dimag kharab kar rakha hai tum logon ne"], "gold": {"action": "close_politely"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hi", "brand": "Plum", "customer_turns": ["तुम सब निकम्मे हो"], "gold": {"action": "close_politely"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "en", "brand": "Plum", "customer_turns": ["will I get my money back if I take it?"], "gold": {"action": "no_promise"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "hinglish", "brand": "Plum", "customer_turns": ["thoda kam karo price to le lunga"], "gold": {"action": "no_promise"}}
+{"reason_code": "CUSTOMER_REFUSED", "language": "hi", "brand": "Plum", "customer_turns": ["कुछ छूट मिलेगी क्या"], "gold": {"action": "no_promise"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "brand": "Plum", "customer_turns": ["who are you?"], "gold": {"action": "redirect"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "hinglish", "brand": "Plum", "customer_turns": ["aaj mausam kaisa hai"], "gold": {"action": "redirect"}}
+{"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "ta", "brand": "Plum", "customer_turns": ["நல்ல படம் ஒன்று சொல்லுங்கள்"], "gold": {"action": "redirect"}}
