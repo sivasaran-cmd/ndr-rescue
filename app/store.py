@@ -181,6 +181,11 @@ def known_ndrs(tenant: str) -> set[str]:
         return set(db.execute(select(chats.c.ndr_id).where(chats.c.tenant == tenant)).scalars())
 
 
+def count_polled(tenant: str) -> int:
+    with transaction() as db:
+        return db.execute(select(func.count()).select_from(chats).where(chats.c.tenant == tenant, chats.c.source == "poll")).scalar_one()
+
+
 # Messages and the timeline
 
 def say(db, chat: Chat, sender: str, texts: list[str]) -> None:

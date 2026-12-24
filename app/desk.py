@@ -337,6 +337,7 @@ def settle(chat_id: str, plan: dict) -> None:
     """The team agreed something with the customer. It takes the same safe road to the TMS."""
     with lock(chat_id):
         chat, now = _get(chat_id), settings.now()
+        _not_a_test(chat)
         if not chat.held:
             raise NotNow("Take over the chat first.")
         chat.held, chat.case.status, chat.case.note = False, "open", ""
@@ -346,4 +347,11 @@ def settle(chat_id: str, plan: dict) -> None:
 def tms_view(chat_id: str) -> dict:
     """What the TMS itself says about this parcel right now."""
     chat = _get(chat_id)
+    _not_a_test(chat)
     return tms.client(store.key_of(chat.tenant)).shipment(chat.awb)
+
+
+def _not_a_test(chat: Chat) -> None:
+    """Automated tests bring their own TMS key. Visitors of the console must not use it."""
+    if chat.source == "hook":
+        raise NotNow("This parcel belongs to an automated test. It can only be changed through its chat.")

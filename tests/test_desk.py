@@ -212,6 +212,14 @@ def test_only_pilot_brands_are_contacted(world, monkeypatch):
     assert set(store.brands_seen()) == {"Plum", "boAt"} and store.metrics()["contacted"] == 40
 
 
+def test_a_pilot_starts_small(world, monkeypatch):
+    monkeypatch.setenv("PILOT_SIZE", "7")
+    jobs.poll()
+    jobs._seen.clear()  # as after a restart
+    jobs.poll()
+    assert store.metrics()["contacted"] == 7
+
+
 def test_webhook_is_only_a_tip(world):
     event = world.client("ours").new_test_parcel("cash", "ta", "Meena")
     assert world.api.post("/api/tms/webhook", json={"type": "ndr.created", "data": {"awb": event["awb"], "customer": {"name": "Fake"}}}).status_code == 200
@@ -248,6 +256,12 @@ def test_console_needs_a_login(world):
     assert world.api.get("/api/ops/overview").status_code == 200 and world.api.get("/").status_code == 200
     world.api.post("/api/logout")
     assert world.api.get("/api/ops/overview").status_code == 401
+
+
+def test_the_login_is_only_shown_when_asked_to(world, monkeypatch):
+    assert world.api.get("/api/login").json() == {"hint": ""}
+    monkeypatch.setenv("SHOW_LOGIN", "1")
+    assert "let-me-in" in world.api.get("/api/login").json()["hint"]
 
 
 def test_console_stays_locked_without_a_password(world, monkeypatch):
@@ -288,14 +302,32 @@ def test_the_team_can_take_over_and_give_back(world):
     assert "Evening" in world.say(chat_id, "tomorrow evening")
 
 
+def own_parcel(world, reason, *texts):
+    """A test parcel made in the console, which uses our own TMS key."""
+    chat_id = world.api.post("/api/ops/test-parcel", json={"reason": reason, "language": "en", "name": "Asha"}).json()["id"]
+    for text in texts:
+        world.api.post(f"/api/chat/{chat_id}", json={"text": text})
+    return chat_id, store.get(chat_id).awb
+
+
+def test_visitors_cannot_change_parcels_of_automated_tests(world):
+    """The console's demo login is public, and those parcels belong to somebody else's TMS key."""
+    world.sign_in()
+    chat_id, awb = world.chat("unreachable", key="theirs")
+    world.ops(chat_id, "takeover")
+    world.ops(chat_id, "book", {"date": TUESDAY, "slot": "morning"}, status=409)
+    world.ops(chat_id, "return", status=409)
+    assert world.api.get(f"/api/ops/chats/{chat_id}/tms").status_code == 409 and world.history(awb, "theirs") == []
+
+
 def test_the_team_can_book_and_return_for_the_customer(world):
     world.sign_in()
-    chat_id, awb = world.chat("unreachable", "call me back")
+    chat_id, awb = own_parcel(world, "unreachable", "call me back")
     world.ops(chat_id, "book", {"date": TUESDAY, "slot": "morning"}, status=409)
     world.ops(chat_id, "takeover")
     world.ops(chat_id, "book", {"date": TUESDAY, "slot": "morning"})
     assert world.history(awb) == [f"REATTEMPT_SCHEDULED {TUESDAY} morning{NOTE}"] and "✅" in store.messages_of(chat_id)[-1]["text"]
-    other, awb = world.chat("refused", "call me back")
+    other, awb = own_parcel(world, "refused", "call me back")
     world.ops(other, "takeover")
     world.ops(other, "return")
     assert world.history(awb)[0].startswith("RTO_CONFIRMED") and store.get(other).case.outcome == "returned"
@@ -312,7 +344,7 @@ def test_the_team_can_close_a_chat_but_not_message_after_stop(world):
 
 def test_detail_and_the_tms_view(world):
     world.sign_in()
-    chat_id, awb = world.chat("address", "Flat 302, Shanti Apartments, 560038, near SBI ATM", "yes")
+    chat_id, awb = own_parcel(world, "address", "Flat 302, Shanti Apartments, 560038, near SBI ATM", "yes")
     detail = world.detail(chat_id)
     assert detail["phone"] == "91••••••21" and detail["parcel"]["item"] == "Kurta" and len(detail["days"]) == 3
     kinds = [e["kind"] for e in detail["timeline"]]

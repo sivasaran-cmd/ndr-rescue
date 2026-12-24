@@ -1,8 +1,8 @@
-"""Fill a running app's console by replaying pilot chats on sandbox parcels, so there is something to look at.
+"""Give a running app's console something to show: play the customers of its open chats, using the pilot pack's words.
 
-    uv run python -m eval.fill_console http://localhost:8000 --chats 24
+    OPS_PASSWORD=... uv run python -m eval.fill_console https://your-app.onrender.com
 
-These are replays, not real customers. It signs in with OPS_USER and OPS_PASSWORD.
+These are replays, not real customers. It answers the chats that the app started by itself, and leaves one in six silent.
 """
 import argparse
 import json
@@ -13,40 +13,38 @@ import httpx
 
 from app import settings, tms
 
-NAMES = ["Kavya Sharma", "Rohit Verma", "Meena Raj", "Imran Khan", "Divya Pillai", "Arjun Rao", "Sunita Devi", "Karthik Iyer", "Pooja Singh",
-         "Vikram Mishra", "Lakshmi Krishnan", "Anjali Gupta", "Suresh Kumar", "Priya Nair", "Rahul Yadav", "Fathima Begum"]
+NEXT = {"en": ("tomorrow morning", "yes"), "hinglish": ("kal subah", "haan"), "hi": ("कल सुबह", "हाँ"), "ta": ("நாளை காலை", "ஆம்")}
 
 
 def main() -> None:
     options = argparse.ArgumentParser()
     options.add_argument("address")
-    options.add_argument("--chats", type=int, default=24)
+    options.add_argument("--chats", type=int, default=100, help="answer at most this many")
     options.add_argument("--file", default="data/sample_conversations.jsonl")
     args = options.parse_args()
-    chats = [json.loads(line) for line in open(args.file, encoding="utf-8")]
-    dice = random.Random(3)
-    dice.shuffle(chats)
+    dice, samples = random.Random(3), {}
+    for chat in (json.loads(line) for line in open(args.file, encoding="utf-8")):
+        if chat["customer_turns"]:
+            samples.setdefault((tms.REASONS[chat["reason_code"]], chat["language"]), []).append(chat)
+
     with httpx.Client(base_url=args.address.rstrip("/"), timeout=180) as web:
         web.post("/api/login", json={"user": settings.get("OPS_USER"), "password": settings.get("OPS_PASSWORD")}).raise_for_status()
+        waiting = web.get("/api/ops/overview", params={"view": "open", "source": "pilot"}).json()["chats"]
 
-        def replay(numbered) -> str:
-            n, chat = numbered
-            made = web.post("/api/ops/test-parcel", json={"reason": tms.REASONS[chat["reason_code"]], "language": chat["language"],
-                                                          "name": NAMES[n % len(NAMES)]})
-            if made.is_error:
-                return f"not created: {made.text}"
-            chat_id = made.json()["id"]
-            turns = chat["customer_turns"]
-            if chat["gold"]["action"] in ("address_update", "prepaid"):
-                turns = turns + [{"en": "tomorrow morning", "hinglish": "kal subah", "hi": "कल सुबह", "ta": "நாளை காலை"}[chat["language"]],
-                                 {"en": "yes", "hinglish": "haan", "hi": "हाँ", "ta": "ஆம்"}[chat["language"]]]
+        def answer(chat: dict) -> str:
+            language = "hinglish" if chat["language"] == "hi" and dice.random() < 0.5 else chat["language"]
+            choices = samples.get((chat["reason"], language)) or samples.get((chat["reason"], "en"))
+            if dice.random() < 1 / 6 or not choices:
+                return "silent"
+            sample = dice.choice(choices)
+            turns = sample["customer_turns"] + (list(NEXT[sample["language"]]) if sample["gold"]["action"] in ("address_update", "prepaid") else [])
             for text in turns:
-                web.post(f"/api/chat/{chat_id}", json={"text": text}).raise_for_status()
-            state = web.get(f"/api/ops/chats/{chat_id}").json()
-            return f"{chat['gold']['action']:15} -> {state['status']} {state['outcome']}"
+                web.post(f"/api/chat/{chat['id']}", json={"text": text}).raise_for_status()
+            state = web.get(f"/api/ops/chats/{chat['id']}").json()
+            return state["outcome"] or state["status"]
 
         with ThreadPoolExecutor(3) as pool:
-            for work in [pool.submit(replay, numbered) for numbered in enumerate(chats[:args.chats])]:
+            for work in [pool.submit(answer, chat) for chat in waiting[:args.chats]]:
                 try:
                     print(work.result(), flush=True)
                 except httpx.HTTPError as problem:  # go on with the others

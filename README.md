@@ -5,7 +5,7 @@ what went wrong, reads the fix back to them, and saves it in Dellivery's transpo
 every chat in a console and can step in at any time.
 
 - **Live link:** not deployed yet
-- **Test login:** will be shown on the login page of the live link
+- **Test login:** name `ops`, password not set yet. The login page shows it too
 
 ## Try it
 
@@ -102,21 +102,30 @@ uv run --env-file .env pytest -m live
 
 Free on Render (app) and Neon (database), until at least 31 January.
 
-1. **Neon:** create a project in the Singapore region and copy its connection string.
+1. **Neon:** create a project in the Singapore region and copy its direct connection string (without "-pooler").
 2. **Render:** New > Blueprint, and choose this repository. Render reads `render.yaml` and asks for:
    - `DATABASE_URL`: the string from Neon
    - `TMS_API_KEY`: your sandbox key
-   - `OPS_PASSWORD`: the password for the console
-   - `LOGIN_HINT`: what the login page should tell visitors
-   - `ANTHROPIC_API_KEY`: optional. Without it the app uses its rules
-3. Open the address Render gives you, then fill the console with replayed chats:
+   - `OPS_PASSWORD`: the password for the console. The login page shows it to visitors, so don't reuse one of yours
+3. Test it the way the contest does. This uses `TMS_API_KEY` from `.env`:
+
+```bash
+uv run --env-file .env python -m eval.run data/sample_conversations.jsonl --live 12 --url https://your-app.onrender.com --show
+```
+
+4. The app starts chats for up to 60 failed deliveries by itself. Replay pilot customers on them, so the console has something
+   to show. These are not real customers:
 
 ```bash
 OPS_PASSWORD=... uv run python -m eval.fill_console https://your-app.onrender.com
 ```
 
+To let Claude read messages, first run `eval/run.py` with a key on your machine. If it beats the rules on the unseen chats, set
+`LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY` in Render.
+
 ## Known gaps
 
+- Claude's reading has never run against the real model. It is switched off until it has been measured.
 - The chat is a web page, not WhatsApp, and the call rings on that page, not on a phone.
 - Address messages are read by rules only, because we never send an address to an AI service.
 - Names are masked when they match the order. Another name the customer types can get through.

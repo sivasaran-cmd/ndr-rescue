@@ -68,21 +68,24 @@ def _intake() -> None:
                 _safely(poll)
 
 
-_seen: dict[str, set[str]] = {}
+_seen: dict[str, set[str]] = {}  # kept in memory, so that looking for news does not wake the database
+_started: dict[str, int] = {}
 
 
 def _is_new(key: str, event: dict) -> bool:
-    """A failed delivery of a pilot brand that we have not started on."""
+    """A failed delivery that belongs to the pilot, and that we have not started on."""
     tenant = store.tenant_of(key)
     if tenant not in _seen:
-        _seen[tenant] = store.known_ndrs(tenant)
-    brands = {b.strip() for b in settings.get("PILOT_BRANDS").split(",") if b.strip()}
-    return event["ndr_id"] not in _seen[tenant] and (not brands or event["brand"] in brands)
+        _seen[tenant], _started[tenant] = store.known_ndrs(tenant), store.count_polled(tenant)
+    size, brands = int(settings.get("PILOT_SIZE")), {b.strip() for b in settings.get("PILOT_BRANDS").split(",") if b.strip()}
+    return (event["ndr_id"] not in _seen[tenant] and (not brands or event["brand"] in brands)
+            and (not size or _started[tenant] < size))
 
 
 def _contact(key: str, event: dict) -> None:
     desk.start(key, event["awb"], "poll", event)
     _seen[store.tenant_of(key)].add(event["ndr_id"])
+    _started[store.tenant_of(key)] += 1
 
 
 def poll() -> None:

@@ -176,7 +176,8 @@ def login_page():
 
 @app.get("/api/login")
 def login_hint():
-    return {"hint": settings.get("LOGIN_HINT")}
+    show = settings.on("SHOW_LOGIN") and settings.get("OPS_PASSWORD")
+    return {"hint": f"Demo login: name {settings.get('OPS_USER')}, password {settings.get('OPS_PASSWORD')}" if show else ""}
 
 
 @app.post("/api/login")

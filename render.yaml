@@ -19,19 +19,19 @@ services:
         sync: false
       - key: OPS_PASSWORD
         sync: false
-      - key: LOGIN_HINT
-        sync: false
-      - key: ANTHROPIC_API_KEY
-        sync: false
       - key: SECRET_KEY
         generateValue: true
+      # Set this to "claude" and add ANTHROPIC_API_KEY only after eval/run.py shows that it does better than the rules alone.
       - key: LLM_PROVIDER
-        value: claude
+        value: "off"
       - key: EVAL_HOOKS
         value: "1"
       - key: AUTO_POLL
         value: "1"
-      - key: PILOT_BRANDS
-        value: Plum
+      - key: PILOT_SIZE
+        value: "60"
+      # A public demo with made-up customers, so the login page shows the login.
+      - key: SHOW_LOGIN
+        value: "1"
       - key: KEEP_AWAKE
         value: "1"

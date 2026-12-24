@@ -96,6 +96,9 @@ Every sandbox key comes with the same 2,000 customers. So everything is stored p
 All test parcels in the sandbox also share one phone number. For those, STOP covers only that parcel, as it does in the TMS.
 For real outreach, which we start ourselves, STOP covers the phone number: other chats with that customer end too.
 
+Parcels of the contest's automated tests belong to the contest's own key. The console shows those chats, but can't change their
+parcels, because the console's demo login is public.
+
 ## Trade-offs
 
 - **Fixed sentences instead of written replies.** Less natural, but the agent can't promise a refund or invent a delivery time.

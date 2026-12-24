@@ -124,8 +124,10 @@ def _ask(masked: str, chat_id: str, case: Case, now: datetime) -> Form | None:
         problem = str(answer.stop_reason)  # a refusal, or an answer that did not fit the form
     except ValidationError:
         problem = "unreadable answer"
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError, TypeError):
-        problem = "no valid API key"  # the SDK raises TypeError when it finds no key at all
+    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError):
+        problem = "the API key was not accepted"
+    except TypeError:
+        problem = "the Claude library did not accept our call"
     except anthropic.APIStatusError as e:
         problem = f"HTTP {e.status_code}"
     except anthropic.APIConnectionError:
