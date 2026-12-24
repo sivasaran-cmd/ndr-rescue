@@ -5,7 +5,7 @@ what went wrong, reads the fix back to them, and saves it in Dellivery's transpo
 every chat in a console and can step in at any time.
 
 - **Live link:** https://ndr-rescue-c6re.onrender.com
-- **Test login:** name `ops`. The login page shows the password
+- **Test login:** name `ops`, password `rescue-demo-2026`. The login page shows it too
 
 ## Try it
 
