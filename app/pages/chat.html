@@ -1,1 +1,30 @@
-<!doctype html><title>chat</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delivery chat</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="phone">
+  <main>
+    <header><span id="initial" aria-hidden="true"></span><div><h1 id="brand">Delivery</h1><p id="about">Delivery assistant</p></div></header>
+    <div class="messages" id="log" aria-live="polite"></div>
+    <p class="typing" id="typing" hidden></p>
+    <p class="alert" id="problem" role="alert" hidden></p>
+    <div class="taps" id="taps"></div>
+    <form id="form"><input id="text" maxlength="2000" autocomplete="off" required><button id="send">Send</button></form>
+  </main>
+  <dialog class="call" id="call" aria-labelledby="who">
+    <h2 id="who"></h2>
+    <div class="buttons" id="ringing"><button class="answer" id="answer"></button><button class="hangup" id="decline"></button></div>
+    <div id="live" hidden>
+      <p id="words" aria-live="assertive"></p>
+      <small id="novoice" hidden></small>
+      <div class="pad" id="pad"></div>
+      <div class="buttons"><button class="hangup" id="hangup"></button></div>
+    </div>
+  </dialog>
+  <script type="module" src="/static/chat.js"></script>
+</body>
+</html>

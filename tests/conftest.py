@@ -5,7 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import jobs, main, settings, tms
+from app import jobs, main, settings, store, tms
 from simulator import Sandbox
 
 MONDAY = datetime(2026, 12, 21, 11, 0, tzinfo=settings.IST)
@@ -83,6 +83,10 @@ class World:
 def world(monkeypatch, tmp_path, request):
     database = request.config.getoption("--database") or f"sqlite:///{tmp_path}/test.db"
     made = World(monkeypatch, database)
+    if request.config.getoption("--database"):  # one shared database, so start each test empty
+        with store.transaction() as db:
+            for table in reversed(store.meta.sorted_tables):
+                db.execute(table.delete())
     with TestClient(main.app) as made.api:
         yield made
 

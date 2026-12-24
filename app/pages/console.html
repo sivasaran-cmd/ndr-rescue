@@ -1,1 +1,76 @@
-<!doctype html><title>console</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NDR Rescue console</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="console" id="page">
+  <header class="top">
+    <h1>NDR Rescue</h1>
+    <select id="source" aria-label="Which chats">
+      <option value="">All chats</option>
+      <option value="pilot">Pilot and test parcels</option>
+      <option value="hook">Automated tests</option>
+    </select>
+    <button class="main" id="new">New test parcel</button>
+    <button id="logout">Sign out</button>
+  </header>
+  <dl class="numbers" id="numbers"></dl>
+  <div class="panes">
+    <section class="pane list" aria-label="Chats">
+      <div class="views" id="views"></div>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search by AWB" aria-label="Search by AWB">
+        <select id="reason" aria-label="Reason">
+          <option value="">Any reason</option>
+          <option value="unreachable">Unreachable</option>
+          <option value="address">Address issue</option>
+          <option value="refused">Refused</option>
+          <option value="later">Asked for later</option>
+          <option value="cash">Cash not ready</option>
+        </select>
+        <select id="language" aria-label="Language">
+          <option value="">Any language</option>
+          <option value="en">English</option>
+          <option value="hinglish">Hinglish</option>
+          <option value="hi">Hindi</option>
+          <option value="ta">Tamil</option>
+        </select>
+        <select id="brand" aria-label="Brand"><option value="">Any brand</option></select>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+    <section class="pane talk" id="talk" aria-label="Chat"><p class="empty">Choose a chat on the left.</p></section>
+    <aside class="pane facts" id="facts" aria-label="Parcel"></aside>
+  </div>
+  <p class="alert" id="problem" role="alert" hidden></p>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">New test parcel</h2>
+    <p class="muted">Creates a failed delivery in the TMS sandbox and starts its chat, so you can play the customer.</p>
+    <form id="test">
+      <label>Why the delivery failed
+        <select id="test-reason">
+          <option value="unreachable">Customer not reachable</option>
+          <option value="address">Address issue</option>
+          <option value="refused">Customer refused</option>
+          <option value="later">Asked for a later delivery</option>
+          <option value="cash">Cash not ready</option>
+        </select>
+      </label>
+      <label>Customer's language
+        <select id="test-language">
+          <option value="en">English</option>
+          <option value="hinglish">Hinglish</option>
+          <option value="hi">Hindi</option>
+          <option value="ta">Tamil</option>
+        </select>
+      </label>
+      <label>Customer's name <input id="test-name" value="Test Customer" maxlength="40" required></label>
+      <div class="buttons"><button type="button" id="cancel">Cancel</button><button class="main">Start chat</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="/static/console.js"></script>
+</body>
+</html>

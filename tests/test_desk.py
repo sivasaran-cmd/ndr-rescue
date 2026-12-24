@@ -201,6 +201,7 @@ def test_logs_and_timeline_hold_nothing_personal(world, caplog):
     timeline = " ".join(e["detail"] for e in store.timeline_of(store.get(chat_id)))
     for secret in ("Hill Road", "400050", "Lilavati", "98765", "Kavya", "9167021521"):
         assert secret not in caplog.text and secret not in timeline, secret
+    assert chat_id not in caplog.text and chat_id[:8] in caplog.text
     assert "9167021521" not in str(store.get(chat_id)), "the full phone number is not stored"
 
 

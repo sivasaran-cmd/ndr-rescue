@@ -1,1 +1,23 @@
-<!doctype html><title>login</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · NDR Rescue</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="login">
+  <main>
+    <h1>NDR Rescue</h1>
+    <p>An agent that chats with customers whose cash-on-delivery parcel failed, fixes the problem, and updates Dellivery's TMS.</p>
+    <form id="form">
+      <p class="hint" id="hint" hidden></p>
+      <label>Name <input id="user" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <p class="alert" id="problem" role="alert" hidden></p>
+      <button class="main">Sign in</button>
+    </form>
+  </main>
+  <script type="module" src="/static/login.js"></script>
+</body>
+</html>

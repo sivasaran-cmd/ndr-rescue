@@ -110,7 +110,8 @@ def receive(chat_id: str, text: str) -> list[str]:
 
 def _act(chat: Chat, step: Step, now: datetime, in_call: bool = False) -> list[str]:
     """Save what the rules decided, in one go. Then send the changes."""
-    log.info("chat=%s status=%s asked=%s", chat.id, chat.case.status, chat.case.asked)  # never the message itself
+    # Never the message, and only the start of the id: the whole id would open the customer's chat.
+    log.info("chat=%s status=%s asked=%s", chat.id[:8], chat.case.status, chat.case.asked)
     with store.transaction() as db:
         if step.event:
             store.log(db, chat, "agent", step.event)
