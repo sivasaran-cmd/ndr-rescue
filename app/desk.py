@@ -211,7 +211,10 @@ def run_timer(chat_id: str) -> None:
         if not chat.next_step or chat.due_at > store.iso(now):
             return  # the customer wrote in the meantime
         step = chat.next_step
-        if step == "resend":
+        if step in ("remind", "call") and store.has_opted_out(chat):  # they may have said STOP about another parcel just now
+            chat.case.status, chat.case.note = "opted_out", "opted out in another chat"
+            _save(chat)
+        elif step == "resend":
             _send(chat, again=True)
         elif step == "remind":
             _save(chat, flow.remind(chat.case, now), "reminder", "no reply so far")

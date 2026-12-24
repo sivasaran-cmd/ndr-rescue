@@ -152,6 +152,17 @@ def test_stop_in_real_outreach_covers_the_customers_other_parcels(world):
     assert desk.start("ours", third["awb"], "poll", third)[1] == []
 
 
+def test_a_reminder_checks_for_stop_one_last_time(world):
+    event = world.client("ours").new_test_parcel("unreachable", "en", "A")
+    chat_id, _ = desk.start("ours", event["awb"], "poll", event)
+    phone = store.get(chat_id).phone_hash
+    with store.transaction() as db:  # the STOP came in through another chat, and this one was not closed in time
+        db.execute(store.opt_outs.insert().values(tenant=store.tenant_of("ours"), awb="OTHER", phone_hash=phone, at="now"))
+    before = len(store.messages_of(chat_id))
+    world.wait(minutes=61)
+    assert len(store.messages_of(chat_id)) == before and store.get(chat_id).case.status == "opted_out"
+
+
 def test_tenants_never_mix(world):
     """Every TMS key has the same 2,000 customers, so a STOP under one key must not reach another."""
     mine, theirs = world.sandbox.awb("ours", "CUSTOMER_NOT_REACHABLE"), world.sandbox.awb("theirs", "CUSTOMER_NOT_REACHABLE")

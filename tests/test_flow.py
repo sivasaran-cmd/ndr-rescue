@@ -113,7 +113,7 @@ def test_address_and_slot_together_are_sent_in_order():
 def test_bad_pincodes_are_asked_for_again_and_never_sent():
     chat = Chat(reason="address")
     assert chat.say("Flat 302, Shanti Apartments, Sector 21, SBI ATM ke paas, pincode 41102") == wording.CHAT["typo_pincode"]["hinglish"]
-    assert "999999" in chat.say("999999") or "deliver" in " ".join(chat.last)
+    assert chat.say("999999") == wording.CHAT["bad_pincode"]["hinglish"].format(pincode="999999")
     assert "411021" in chat.say("Sorry, 411021 hai")
     chat.say("Haan sahi hai")
     assert [d["pincode"] for _, d in chat.sent] == ["411021"]

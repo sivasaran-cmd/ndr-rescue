@@ -114,7 +114,8 @@ def respond(case: Case, facts: Facts, now: datetime, delivers_to: Callable[[str]
     problem = _take(case, facts, now, delivers_to)
     if problem or case.plan != before:
         case.puzzled = 0
-        return Step(_ask(case, now, first, problem), event="told us: " + (", ".join(sorted(case.plan)) or "a day we can't do"))
+        told = ", ".join(sorted(case.plan)) or "a day we can't do"
+        return Step(_ask(case, now, first, problem, pincode=facts.pincode or ""), event=f"told us: {told}")
 
     yes, no = facts.yes, facts.no
     if case.asked == "confirm_return":  # here "cancel it" is a yes, and "don't cancel" or "I want it" is a no
