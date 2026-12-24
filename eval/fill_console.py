@@ -1,10 +1,12 @@
 """Give a running app's console something to show: play the customers of its open chats, using the pilot pack's words.
 
-    OPS_PASSWORD=... uv run python -m eval.fill_console https://your-app.onrender.com
+    uv run python -m eval.fill_console https://your-app.onrender.com
 
-These are replays, not real customers. It answers the chats that the app started by itself, and leaves one in six silent.
+It asks for the console's password, unless OPS_PASSWORD is set. These are replays, not real customers. It answers the chats
+that the app started by itself, also those it handed to the team because nobody replied, and leaves one in six silent.
 """
 import argparse
+import getpass
 import json
 import random
 from concurrent.futures import ThreadPoolExecutor
@@ -28,8 +30,11 @@ def main() -> None:
             samples.setdefault((tms.REASONS[chat["reason_code"]], chat["language"]), []).append(chat)
 
     with httpx.Client(base_url=args.address.rstrip("/"), timeout=180) as web:
-        web.post("/api/login", json={"user": settings.get("OPS_USER"), "password": settings.get("OPS_PASSWORD")}).raise_for_status()
-        waiting = web.get("/api/ops/overview", params={"view": "open", "source": "pilot"}).json()["chats"]
+        password = settings.get("OPS_PASSWORD") or getpass.getpass("Password of the console (nothing shows while you type): ")
+        if web.post("/api/login", json={"user": settings.get("OPS_USER"), "password": password}).status_code != 200:
+            raise SystemExit("The console did not accept this password.")
+        waiting = [chat for view in ("open", "ops") for chat in web.get("/api/ops/overview", params={"view": view, "source": "pilot"}).json()["chats"]
+                   if view == "open" or chat["note"] == "no reply"]
 
         def answer(chat: dict) -> str:
             language = "hinglish" if chat["language"] == "hi" and dice.random() < 0.5 else chat["language"]

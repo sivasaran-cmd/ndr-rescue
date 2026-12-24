@@ -4,8 +4,8 @@ When a cash-on-delivery parcel can't be delivered, this agent chats with the cus
 what went wrong, reads the fix back to them, and saves it in Dellivery's transport system (TMS). The NDR desk watches
 every chat in a console and can step in at any time.
 
-- **Live link:** not deployed yet
-- **Test login:** name `ops`, password not set yet. The login page shows it too
+- **Live link:** https://ndr-rescue-c6re.onrender.com
+- **Test login:** name `ops`. The login page shows the password
 
 ## Try it
 
@@ -44,7 +44,7 @@ uv run uvicorn simulator:serve --factory --port 9100
 | Item | Status |
 |---|---|
 | M1 Discovery note | [docs/discovery.md](docs/discovery.md) |
-| M2 TMS integration | Retries, rate limit, paging, safe writes and polling, checked against the real sandbox. The webhook is written, but can only be tested once the app has a public address |
+| M2 TMS integration | Retries, rate limit, paging, safe writes and polling, checked against the real sandbox. The webhook registers itself when the app starts, and `/health` counts its messages |
 | M3 Conversation agent | Five failure reasons, four languages, slot, address, landmark, pincode check, prepaid, return, one reminder |
 | M4 Write-back and timeline | Every change is confirmed first and saved once. One timeline per parcel, next to the TMS's own |
 | M5 Console | Queues, filters, chat, takeover, booking for the customer, and the metrics from the brief |
@@ -53,7 +53,7 @@ uv run uvicorn simulator:serve --factory --port 9100
 | G2 Settings per brand | [app/brands.py](app/brands.py): languages, allowed actions, tone. The two overrides are examples |
 | Bonus: voice call | On the customer's chat page, in English, Hindi and Tamil, answered with a keypad |
 | Bonus: pincode check, Tamil and Hindi script | Work |
-| Deployment | Prepared (`render.yaml`), not done yet |
+| Deployment | On Render in Singapore with a Neon database (`render.yaml`). The app keeps itself awake, but the first page after a restart can take a minute |
 
 ## How well it understands customers
 
@@ -63,6 +63,7 @@ A chat counts as right only if the TMS ends up with exactly the expected change,
 |---|---|---|
 | 300 pilot chats | 300 | Also with a TMS that fails 20% of calls and loses 40% of its answers. The rules were tuned on these |
 | 38 pilot chats on the real sandbox | 38 | The integration works, not only our copy of the TMS. 14 of them went over the web, like the contest's tests |
+| 18 pilot chats on the live link | 18 | Played from outside through the contest's test hooks, 6 of them STOP. The slowest answer took 1 second |
 | 74 reworded chats | 74 | Written by us, then tuned on |
 | **65 unseen chats** | **56 (86%)** | Written by us before the rules existed, and never tuned on. The fairest guess for new wording |
 
@@ -117,7 +118,7 @@ uv run --env-file .env python -m eval.run data/sample_conversations.jsonl --live
    to show. These are not real customers:
 
 ```bash
-OPS_PASSWORD=... uv run python -m eval.fill_console https://your-app.onrender.com
+uv run python -m eval.fill_console https://your-app.onrender.com
 ```
 
 To let Claude read messages, first run `eval/run.py` with a key on your machine. If it beats the rules on the unseen chats, set
