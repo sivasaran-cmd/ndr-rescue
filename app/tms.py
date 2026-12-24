@@ -63,7 +63,6 @@ class TMS:
     def __init__(self, key: str, transport=None, clock=time.monotonic, sleep=time.sleep):
         self.clock, self.sleep = clock, sleep
         self.limiter = Limiter(clock)
-        self.pincodes: dict[str, bool] = {}
         self.http = httpx.Client(base_url=settings.get("TMS_BASE_URL"), transport=transport, timeout=12.0,
                                  headers={"Authorization": f"Bearer {key}"})
 
@@ -112,13 +111,13 @@ class TMS:
         return self._call("GET", f"/v1/shipments/{quote(awb, safe='')}").json()
 
     def delivers_to(self, pincode: str) -> bool:
-        """Answers are remembered, because every call counts towards the limit."""
-        if pincode not in self.pincodes:
+        """Answers are remembered, for all keys, because every call counts towards the limit."""
+        if pincode not in _pincodes:
             try:
-                self.pincodes[pincode] = bool(self._call("GET", f"/v1/pincodes/{quote(pincode, safe='')}").json()["serviceable"])
+                _pincodes[pincode] = bool(self._call("GET", f"/v1/pincodes/{quote(pincode, safe='')}").json()["serviceable"])
             except Unreachable:
                 return True  # don't stop the customer: the TMS checks again when we save the address
-        return self.pincodes[pincode]
+        return _pincodes[pincode]
 
     # Writing
 
@@ -197,6 +196,7 @@ def phone_of(event: dict) -> str:
     return event["customer"].get("phone") or ""
 
 
+_pincodes: dict[str, bool] = {}
 _clients: dict[str, TMS] = {}
 _clients_lock = threading.Lock()
 

@@ -99,7 +99,8 @@ def test_waits_as_long_as_the_tms_asks():
     assert asked == [0, 55]
 
 
-def test_never_more_than_the_limit_in_any_minute():
+def test_never_more_than_the_limit_in_any_minute(monkeypatch):
+    monkeypatch.setattr(tms, "_pincodes", {})
     time, sent = FakeTime(), []
 
     def answer(request):
@@ -120,11 +121,13 @@ def test_background_work_leaves_room_for_customers():
     assert limiter.take(background=False) > 0
 
 
-def test_pincodes_are_checked_once():
+def test_pincodes_are_checked_once(monkeypatch):
+    monkeypatch.setattr(tms, "_pincodes", {})
     sandbox = Sandbox()
     client = connect(sandbox)
     assert [client.delivers_to(p) for p in ("560038", "999999", "41102", "560038")] == [True, False, False, True]
     assert sandbox.calls == 3
+    assert connect(sandbox, key="another").delivers_to("560038") and sandbox.calls == 3
 
 
 def test_city_follows_the_pincode():
