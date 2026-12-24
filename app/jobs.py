@@ -18,6 +18,7 @@ POLL_EVERY = timedelta(minutes=10)  # the client wants every customer reached wi
 
 stopping = threading.Event()
 nudges: queue.Queue[str] = queue.Queue(maxsize=500)  # parcels the TMS told us about through its webhook
+tips = 0  # how many it has sent since the app started. /health shows it, so a dead webhook gets noticed
 
 
 def start() -> None:

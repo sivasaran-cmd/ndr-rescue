@@ -90,7 +90,7 @@ def not_now(_, problem: desk.NotNow):
 
 @app.get("/health")
 def health():
-    return {"ok": True}  # leaves the database alone, so an uptime checker does not keep it awake
+    return {"ok": True, "webhook_tips": jobs.tips}  # leaves the database alone, so an uptime checker does not keep it awake
 
 
 # The contest's test hooks. Paths and shapes are fixed by the brief.
@@ -157,6 +157,7 @@ async def tms_webhook(request: Request):
     try:
         found = re.search(r'"awb"\s*:\s*"([A-Za-z0-9]{4,32})"', json.dumps(json.loads(body)))
         if found and settings.get("TMS_API_KEY"):
+            jobs.tips += 1
             jobs.nudges.put_nowait(found[1])
     except (ValueError, queue.Full):
         pass  # polling will find it

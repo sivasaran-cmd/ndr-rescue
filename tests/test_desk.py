@@ -275,19 +275,19 @@ def test_a_full_pilot_stops_calling_the_tms(world, monkeypatch):
 
 
 def test_webhook_is_only_a_tip(world):
-    event = world.client("ours").new_test_parcel("cash", "ta", "Meena")
+    event, before = world.client("ours").new_test_parcel("cash", "ta", "Meena"), world.api.get("/health").json()["webhook_tips"]
     assert world.api.post("/api/tms/webhook", json={"type": "ndr.created", "data": {"awb": event["awb"], "customer": {"name": "Fake"}}}).status_code == 200
     jobs.look_at(jobs.nudges.get_nowait())
     assert store.list_chats()[0]["name"] == "Meena"
     world.api.post("/api/tms/webhook", content=b"not json")
-    assert jobs.nudges.empty()
+    assert jobs.nudges.empty() and world.api.get("/health").json() == {"ok": True, "webhook_tips": before + 1}
 
 
 def test_a_quiet_app_leaves_the_database_alone(world, monkeypatch):
     chat_id, _ = world.chat("unreachable", "tomorrow evening", "yes")
     assert jobs.run_due(world.now) is None, "nothing is due, so there is no reason to look again"
     monkeypatch.setattr(store, "engine", lambda: pytest.fail("the health check used the database"))
-    assert world.api.get("/health").json() == {"ok": True}
+    assert world.api.get("/health").json()["ok"]
 
 
 def test_logs_and_timeline_hold_nothing_personal(world, caplog):
