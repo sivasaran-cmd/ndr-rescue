@@ -27,7 +27,8 @@ def describe_error(problem: BaseException) -> str:
 
 
 def phone_hash(phone: str) -> str:
-    """The same phone always gives the same code, and the code does not give the phone back."""
+    """The same phone always gives the same code. This keeps numbers out of sight, but it is no strong secret:
+    somebody who has the database could try every possible number."""
     digits = re.sub(r"\D", "", phone)[-10:]
     return hashlib.sha256(digits.encode()).hexdigest() if digits else ""
 
