@@ -1,7 +1,7 @@
 """The conversation rules. No database and no network, so every path is easy to test.
 
 The agent remembers what it last asked (case.asked), so "yes" and "no" always have one meaning.
-Details move through three stages: plan (they told us) -> sending (they confirmed) -> saved (the TMS has it).
+Details move through stages: plan (they told us) -> sending (they confirmed) -> saved (the TMS has it).
 """
 import re
 from dataclasses import dataclass, field
@@ -31,6 +31,7 @@ class Case:
     plan: dict = field(default_factory=dict)     # what the customer told us
     sending: dict = field(default_factory=dict)  # what they confirmed, while the TMS has not answered
     saved: dict = field(default_factory=dict)    # what the TMS has
+    news: dict = field(default_factory=dict)     # saved, but the customer does not know it yet
     settled: list = field(default_factory=list)  # openers already dealt with
     puzzled: int = 0      # unclear messages in a row
     reminded: bool = False
@@ -60,7 +61,19 @@ def start(case: Case, now: datetime) -> list[str]:
     """The first messages: who we are, why the delivery failed, and the first question."""
     name = (case.parcel["name"].split() or [""])[0][:20]
     hello = _say(case, "hello", name=f" {name}" if name else "", brand=case.brand, order=order_text(case.parcel))
+    if case.outcome:
+        return [hello, *_ask(case, now)]
     return [hello, " ".join(_ask(case, now, [_say(case, _why(case.parcel))]))]
+
+
+def already_settled(case: Case, shipment: dict) -> None:
+    """Somebody else has dealt with this parcel in the TMS. Knowing that stops us from booking it again."""
+    if shipment["opted_out"]:
+        case.status, case.note = "opted_out", "opted out in the TMS"
+    elif shipment["status"] == "RTO_CONFIRMED":
+        case.status, case.outcome = "done", "returned"
+    elif shipment["status"] == "REATTEMPT_SCHEDULED" and shipment["next_attempt"]:
+        case.status, case.outcome, case.saved = "done", "rescued", dict(shipment["next_attempt"])
 
 
 def _why(parcel: dict) -> str:
@@ -223,25 +236,32 @@ def _answer(case: Case, yes: bool, now: datetime, first: list[str]) -> Step:
     return Step(_ask(case, now, first), event=f"answered {'yes' if yes else 'no'}")
 
 
-def _commit(case: Case, first: list[str]) -> Step:
+def _commit(case: Case, first: list[str], by: str = "customer") -> Step:
     """The customer said yes to the summary. Turn the plan into changes for the TMS."""
     plan = case.plan
     changes = [(action, {k: plan[k] for k in keys if plan.get(k) and k not in ("prepaid", "give_back")})
                for action, keys in FIELDS.items() if plan.get(keys[0])]
-    if any(action not in brands.rules(case.brand)["actions"] for action, _ in changes):
+    if by == "customer" and any(action not in brands.rules(case.brand)["actions"] for action, _ in changes):
         return hand_over(case, "the brand does not let the agent do this")
-    case.sending, case.plan, case.asked = case.sending | plan, {}, ""
+    case.sending = case.sending | {k: v for k, v in plan.items() if v}
+    case.plan, case.asked = {}, ""
     case.settled += [opener for opener, key in (("address", "address"), ("cash", "prepaid"), ("cash", "date"), ("want", "date"))
                      if plan.get(key)]
-    return Step(first, changes, "customer confirmed: " + ", ".join(action for action, _ in changes))
+    return Step(first, changes, f"{by} confirmed: " + ", ".join(action for action, _ in changes))
 
 
 # After the TMS has answered
 
+def stored(case: Case, action: str, details: dict) -> None:
+    """The TMS has this one change now."""
+    details = details or {key: True for key in FIELDS.get(action, ())}  # prepaid and return have no details
+    case.saved, case.news = case.saved | details, case.news | details
+    case.sending = {k: v for k, v in case.sending.items() if details.get(k) != v}
+
+
 def confirmed(case: Case, shipment: dict, now: datetime) -> list[str]:
     """The TMS has everything we sent. Tell the customer, and go on with what is still open."""
-    done, case.sending = case.sending, {}
-    case.saved |= done
+    done, case.news = case.news, {}
     if done.get("give_back"):
         case.status, case.outcome, case.note = "done", "returned", ""
         return [_say(case, "returned", brand=case.brand)]
@@ -257,14 +277,12 @@ def confirmed(case: Case, shipment: dict, now: datetime) -> list[str]:
     return _ask(case, now, lines)
 
 
-def refused(case: Case, done: list[str], code: str, now: datetime) -> list[str]:
-    """The TMS said no to a change. `done` are the changes before it that worked. Ask again if the customer can fix it."""
+def refused(case: Case, code: str, now: datetime) -> list[str]:
+    """The TMS said no to a change. Ask again if the customer can fix it, otherwise hand over."""
     if code == "OPTED_OUT":
         case.status, case.note = "opted_out", "opted out in the TMS"
         return []
-    worked = {k: case.sending[k] for action in done for k in FIELDS[action] if case.sending.get(k)}
-    left = {k: v for k, v in case.sending.items() if k not in worked}
-    case.saved, case.sending = case.saved | worked, {}
+    worked, left, case.news, case.sending = case.news, case.sending, {}, {}
     first = [_say(case, "saved", summary=summary(case.language, worked))] if worked else []
     if code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
         problem, bad = "bad_pincode", ("pincode",)
@@ -283,6 +301,16 @@ def not_saved_yet(case: Case) -> list[str]:
 def remind(case: Case, now: datetime) -> list[str]:
     case.reminded = True
     return _ask(case, now, [_say(case, "reminder", brand=case.brand, awb=case.parcel["awb"])])
+
+
+def settled_by_team(case: Case, plan: dict) -> Step:
+    """A person agreed this with the customer, for example on the phone."""
+    case.plan = plan
+    return _commit(case, [], by="the team")
+
+
+def expects_address(case: Case) -> bool:
+    return bool(case.plan.get("address")) or next_question(case) in ("address", "pincode")
 
 
 # The next question

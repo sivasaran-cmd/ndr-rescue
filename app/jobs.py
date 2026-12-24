@@ -1,0 +1,97 @@
+"""Work nobody is waiting for: the chats' timers, and finding new failed deliveries.
+
+The timers look at the database only when something changed or something is due. An idle app leaves the
+database asleep, which keeps a free hosted database inside its monthly allowance.
+"""
+import logging
+import queue
+import threading
+from datetime import datetime, timedelta
+
+from . import desk, settings, store, tms
+
+log = logging.getLogger("ndr")
+POLL_EVERY = timedelta(minutes=10)  # the client wants every customer reached within 30 minutes
+
+stopping = threading.Event()
+nudges: queue.Queue[str] = queue.Queue(maxsize=500)  # parcels the TMS told us about through its webhook
+
+
+def start() -> None:
+    stopping.clear()
+    threading.Thread(target=_timers, daemon=True, name="timers").start()
+    threading.Thread(target=_intake, daemon=True, name="intake").start()
+
+
+def _safely(work, *args) -> None:
+    """One bad parcel must not stop the others. Log the kind of error only, never customer data."""
+    try:
+        work(*args)
+    except Exception as problem:
+        log.error("%s failed: %s", work.__name__, type(problem).__name__)
+
+
+def _timers() -> None:
+    next_due = settings.now()  # look once at the start, to pick up what a restart interrupted
+    while not stopping.wait(2):
+        now = settings.now()
+        if desk.touched.is_set() or (next_due and now >= next_due):
+            desk.touched.clear()
+            next_due = run_due(now)
+
+
+def run_due(now: datetime) -> datetime | None:
+    """Run every timer that is due. Returns when to look again."""
+    for chat_id in store.due(now):
+        _safely(desk.run_timer, chat_id)
+    following = store.next_due()
+    return max(following, now + timedelta(seconds=30)) if following else None  # never a busy loop, even if one keeps failing
+
+
+def _intake() -> None:
+    if settings.get("PUBLIC_URL") and settings.get("TMS_API_KEY"):
+        _safely(tms.client(settings.get("TMS_API_KEY")).register_webhook, settings.get("PUBLIC_URL").rstrip("/") + "/api/tms/webhook")
+    next_poll = settings.now()
+    while not stopping.is_set():
+        try:
+            _safely(look_at, nudges.get(timeout=2))
+        except queue.Empty:
+            pass
+        if settings.on("AUTO_POLL") and settings.now() >= next_poll:
+            _safely(poll)
+            next_poll = settings.now() + POLL_EVERY
+
+
+_seen: dict[str, set[str]] = {}
+
+
+def _is_new(key: str, event: dict) -> bool:
+    """A failed delivery of a pilot brand that we have not started on."""
+    tenant = store.tenant_of(key)
+    if tenant not in _seen:
+        _seen[tenant] = store.known_ndrs(tenant)
+    brands = {b.strip() for b in settings.get("PILOT_BRANDS").split(",") if b.strip()}
+    return event["ndr_id"] not in _seen[tenant] and (not brands or event["brand"] in brands)
+
+
+def _contact(key: str, event: dict) -> None:
+    desk.start(key, event["awb"], "poll", event)
+    _seen[store.tenant_of(key)].add(event["ndr_id"])
+
+
+def poll() -> None:
+    """The webhook sometimes drops events, so go through all open failed deliveries as well."""
+    key = settings.get("TMS_API_KEY")
+    for event in tms.client(key).open_ndrs():
+        if stopping.is_set():
+            return
+        if _is_new(key, event):
+            _safely(_contact, key, event)
+
+
+def look_at(awb: str) -> None:
+    """The webhook only gives us a tip. The event itself is read from the TMS, so nobody can feed us a fake one."""
+    key = settings.get("TMS_API_KEY")
+    event = tms.client(key).ndr(awb)
+    if event.get("status") != "closed" and _is_new(key, event):
+        _contact(key, event)

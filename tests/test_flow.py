@@ -29,9 +29,12 @@ class Chat:
             self.last = step.say
             if step.changes:
                 self.sent += step.changes
-                if self.case.status == "open" or self.case.status == "done":
-                    self.last = self.last + (flow.refused(self.case, [], self.refuse, self.now) if self.refuse else
-                                             flow.confirmed(self.case, {"payment_link": "https://pay/1"}, self.now))
+                if self.refuse:
+                    self.last = self.last + flow.refused(self.case, self.refuse, self.now)
+                elif self.case.status != "opted_out":
+                    for action, details in step.changes:
+                        flow.stored(self.case, action, details)
+                    self.last = self.last + flow.confirmed(self.case, {"payment_link": "https://pay/1"}, self.now)
                 self.refuse = None
         return " ".join(self.last)
 
@@ -127,6 +130,7 @@ def test_a_small_correction_keeps_the_rest_of_the_address(text, address, landmar
     chat.say(text, "yes")
     details = chat.sent[0][1]
     assert (details["address"], details.get("landmark", ""), details["pincode"]) == (address, landmark, pincode)
+    assert not chat.case.sending, "nothing may look unfinished once the TMS has it"
 
 
 def test_address_was_fine():

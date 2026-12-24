@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 from .phrases import COMMON_WORDS, DELIVERY_WORDS
 from .privacy import PHONE
-from .words import Word, match, split
+from .words import KNOWN, Word, match, split
 
 PIN = re.compile(r"(?<![\d/-])([1-9]\d{2})\s?(\d{3})(?![\d/-])")
 PIN_WORD = r"(?:pin\s*-?\s*code|\bpin\b|पिन\s?कोड|पिन|பின்\s?கோடு)"
@@ -118,6 +118,8 @@ def _looks_real(address: str, expected: bool, has_pincode: bool) -> bool:
     chatty = sum(word.key in CHATTY for word in words) >= 2
     if not words or (chatty and not street):
         return False
+    if signs == 1 and "," in address and any(word.key in KNOWN for word in words):
+        return False  # a comma alone proves little: "yes, that's right" has one too
     if expected or has_pincode:
         return signs >= 2 or (signs == 1 and not chatty)
     return signs == 3 and not chatty

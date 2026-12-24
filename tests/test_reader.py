@@ -109,7 +109,7 @@ def test_pincode_typos():
     assert not facts("my number is 98765 43210", address=True).pincode_typo
 
 
-@pytest.mark.parametrize("text", ["I was out of the house", "No, I don't have that", "मैं घर पर नहीं था, बाद में बताऊंगा", "I have 2 orders, which one?"])
+@pytest.mark.parametrize("text", ["I was out of the house", "No, I don't have that", "मैं घर पर नहीं था, बाद में बताऊंगा", "I have 2 orders, which one?", "हाँ, सही है", "ஆம், சரி", "Haan, sahi hai", "Yes, correct"])
 def test_chat_is_not_an_address(text):
     assert not facts(text, address=True).address
 
