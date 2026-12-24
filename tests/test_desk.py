@@ -366,4 +366,5 @@ def test_pages_are_served_with_safe_headers(world):
         answer = world.api.get(path)
         assert answer.status_code == 200 and "default-src 'self'" in answer.headers["content-security-policy"]
         assert answer.headers["referrer-policy"] == "no-referrer"
+        assert world.api.get("/static/app.css").headers["cache-control"] == "no-cache"
         assert not re.search(r"<script(?![^>]*\bsrc=)|\son\w+=|\sstyle=", answer.text), "nothing inline: the policy would block it"

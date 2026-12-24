@@ -54,6 +54,7 @@ async def safe_answers(request: Request, call_next):
         "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",  # a chat's address is the customer's key, so it must not leak through links
+        "Cache-Control": "no-cache",       # ask each time, so nobody runs an old page against a new server
     })
     return response
 
