@@ -136,5 +136,5 @@ To let Claude read messages, first run `eval/run.py` with a key on your machine.
 
 | Date | Tool | Used for | Checked by |
 |---|---|---|---|
-| 21 to 23 Dec 2026 | Claude Code (Opus 5.5, Opus 5.6) | First version, now on the branch `main` | Automated tests, browser runs |
+| 21 to 23 Dec 2026 | Claude Code (Opus 5.5, Opus 5.6) | First version (commit `305e44c`), replaced on 24 December after the TMS sandbox moved | Automated tests, browser runs |
 | 24 Dec 2026 | Claude Code (Opus 5.6) | This version: design, code, translations, tests and docs | Automated tests, the real sandbox, browser runs. **Author's own review: to be filled in** |
