@@ -133,9 +133,13 @@ def _act(chat: Chat, step: Step, now: datetime, in_call: bool = False) -> list[s
 
 def _send(chat: Chat, again: bool = False) -> list[str]:
     """Send everything the customer confirmed, in order. Returns what to tell them."""
-    case, client, shipment, texts = chat.case, tms.client(store.key_of(chat.tenant)), {}, None
-    waiting = store.waiting(chat.id)
-    for change in waiting:
+    case, client = chat.case, tms.client(store.key_of(chat.tenant))
+    shipment, refusal = {}, ""
+    for change in store.waiting(chat.id):
+        if refusal and change.action != "opt_out":  # it belongs to the change that was refused. A STOP always goes through
+            with store.transaction() as db:
+                store.settle(db, change.id, "dropped", refusal)
+            continue
         store.count_try(change.id)
         try:
             shipment, how = _send_one(client, chat.awb, change)
@@ -145,19 +149,23 @@ def _send(chat: Chat, again: bool = False) -> list[str]:
             chat.next_step, chat.due_at = "resend", store.iso(settings.now() + timedelta(minutes=pause))
             _save(chat, texts, "tms_waiting", f"{_describe(change)}: no answer, trying again in {pause} min", keep_timer=True)
             return texts
-        except tms.Refused as refusal:
-            texts = [] if case.status == "opted_out" else flow.refused(case, refusal.code, settings.now())
+        except tms.Refused as problem:
+            refusal = problem.code
             with store.transaction() as db:
-                for left in waiting[waiting.index(change):]:
-                    store.settle(db, left.id, "refused" if left is change else "dropped", refusal.code)
-            _save(chat, texts, "tms_refused", f"{_describe(change)}: {refusal.code}")
-            return texts
+                store.settle(db, change.id, "refused", refusal)
+                store.log(db, chat, "tms_refused", f"{_describe(change)}: {refusal}")
+            continue
         flow.stored(case, change.action, change.details)
         with store.transaction() as db:
             store.settle(db, change.id, "done", how)
             store.log(db, chat, "tms_saved", f"{_describe(change)}: {how}")
             store.save(db, chat)
-    texts = [] if case.status == "opted_out" else flow.confirmed(case, shipment, settings.now())
+    now = settings.now()
+    if case.status == "opted_out":
+        case.sending, texts = {}, []  # we promised not to write again, whatever became of the rest
+    else:
+        texts = flow.refused(case, refusal, now) if refusal else flow.confirmed(case, shipment, now)
+    chat.next_step = ""
     _save(chat, texts)
     return texts
 
@@ -206,7 +214,10 @@ def _save(chat: Chat, texts: list[str] = (), kind: str = "", detail: str = "", k
 
 
 def run_timer(chat_id: str) -> None:
-    with lock(chat_id):
+    chat_lock = lock(chat_id)
+    if not chat_lock.acquire(blocking=False):
+        return  # the customer is writing right now. The job looks again in half a minute, and other chats don't wait
+    try:
         chat, now = _get(chat_id), settings.now()
         if not chat.next_step or chat.due_at > store.iso(now):
             return  # the customer wrote in the meantime
@@ -224,6 +235,8 @@ def run_timer(chat_id: str) -> None:
             _end_call(chat, "missed" if chat.call == "ringing" else "dropped")
         else:
             _to_team(chat, "no reply")
+    finally:
+        chat_lock.release()
 
 
 def _to_team(chat: Chat, note: str) -> None:

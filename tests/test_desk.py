@@ -68,6 +68,49 @@ def test_when_the_tms_is_down_the_customer_is_told_the_truth(world):
     assert store.get(chat_id).case.outcome == "rescued"
 
 
+def test_a_stop_reaches_the_tms_even_when_the_change_before_it_is_refused(world):
+    chat_id, awb = world.chat("unreachable", "tomorrow evening")
+    world.sandbox.error_rate = 1
+    world.say(chat_id, "yes")
+    assert world.say(chat_id, "STOP") == EN["stopped"]
+    said = len(store.messages_of(chat_id))
+    world.sandbox.error_rate = 0
+    world.wait(days=5)  # by now the agreed day is over, so the TMS refuses it
+    assert world.history(awb) == ["CUSTOMER_OPTED_OUT"]
+    assert len(store.messages_of(chat_id)) == said, "and the customer hears nothing more"
+    assert store.get(chat_id).next_step == ""
+
+
+def test_opted_out_in_the_tms_by_somebody_else(world):
+    chat_id, awb = world.chat("unreachable", "tomorrow evening")
+    world.sandbox.parcel("ours", awb)["opted_out"] = True
+    assert world.say(chat_id, "yes") == ""
+    chat = store.get(chat_id)
+    assert chat.case.status == "opted_out" and chat.next_step == "" and jobs.run_due(world.now + timedelta(days=1)) is None
+
+
+def test_a_slot_that_expired_while_the_tms_was_down_is_asked_for_again(world):
+    chat_id, awb = world.chat("address", "Flat 302, Shanti Apartments, 560038, near SBI ATM, tomorrow evening")
+    world.sandbox.error_rate = 1
+    world.say(chat_id, "yes")
+    world.sandbox.error_rate = 0
+    world.wait(days=4)
+    last = store.messages_of(chat_id)[-1]["text"]
+    assert world.history(awb) == ["ADDRESS_UPDATED Flat 302, Shanti Apartments, 560038"] and "When should we come?" in last
+    world.say(chat_id, "tomorrow morning", "yes")
+    assert len(world.history(awb)) == 2 and store.get(chat_id).case.outcome == "rescued"
+
+
+def test_a_busy_chat_does_not_hold_up_the_others(world):
+    busy, _ = world.chat("unreachable")
+    other, _ = world.chat("cash")
+    with desk.lock(busy):
+        world.wait(minutes=61)
+        assert not store.get(busy).case.reminded and store.get(other).case.reminded
+    world.wait(minutes=1)
+    assert store.get(busy).case.reminded
+
+
 def power_cut(*args, **kwargs):
     raise SystemExit("power cut")
 

@@ -263,6 +263,8 @@ def stored(case: Case, action: str, details: dict) -> None:
 def confirmed(case: Case, shipment: dict, now: datetime) -> list[str]:
     """The TMS has everything we sent. Tell the customer, and go on with what is still open."""
     done, case.news = case.news, {}
+    if not done:
+        return []  # the customer has heard it already
     if done.get("give_back"):
         case.status, case.outcome, case.note = "done", "returned", ""
         return [_say(case, "returned", brand=case.brand)]
@@ -280,10 +282,10 @@ def confirmed(case: Case, shipment: dict, now: datetime) -> list[str]:
 
 def refused(case: Case, code: str, now: datetime) -> list[str]:
     """The TMS said no to a change. Ask again if the customer can fix it, otherwise hand over."""
+    worked, left, case.news, case.sending = case.news, case.sending, {}, {}
     if code == "OPTED_OUT":
         case.status, case.note = "opted_out", "opted out in the TMS"
         return []
-    worked, left, case.news, case.sending = case.news, case.sending, {}, {}
     first = [_say(case, "saved", summary=summary(case.language, worked))] if worked else []
     if code in ("BAD_PINCODE", "NOT_SERVICEABLE"):
         problem, bad = "bad_pincode", ("pincode",)
