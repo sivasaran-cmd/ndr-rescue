@@ -44,7 +44,7 @@ uv run uvicorn simulator:serve --factory --port 9100
 | Item | Status |
 |---|---|
 | M1 Discovery note | [docs/discovery.md](docs/discovery.md) |
-| M2 TMS integration | Retries, rate limit, paging, safe writes, webhook and polling. Checked against the real sandbox |
+| M2 TMS integration | Retries, rate limit, paging, safe writes and polling, checked against the real sandbox. The webhook is written, but can only be tested once the app has a public address |
 | M3 Conversation agent | Five failure reasons, four languages, slot, address, landmark, pincode check, prepaid, return, one reminder |
 | M4 Write-back and timeline | Every change is confirmed first and saved once. One timeline per parcel, next to the TMS's own |
 | M5 Console | Queues, filters, chat, takeover, booking for the customer, and the metrics from the brief |
