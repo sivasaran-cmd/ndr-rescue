@@ -34,7 +34,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="NDR Rescue", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(SessionMiddleware, secret_key=settings.get("SECRET_KEY") or secrets.token_hex(32), max_age=7 * 24 * 3600,
-                   same_site="lax", https_only=settings.get("PUBLIC_URL").startswith("https"))
+                   same_site="lax", https_only=settings.public_url().startswith("https"))
 app.mount("/static", StaticFiles(directory=PAGES), name="static")
 
 

@@ -83,6 +83,16 @@ def test_day_and_time_in_separate_messages():
     assert chat.sent == [slot(22, "evening")]
 
 
+@pytest.mark.parametrize("reason,before", [("unreachable", []), ("unreachable", ["tomorrow"]), ("refused", []), ("address", []),
+                                           ("address", ["Flat 302, Shanti Apartments"])])
+def test_yes_to_an_ordinary_question_confirms_nothing(reason, before):
+    chat = Chat(reason=reason)
+    chat.say(*before)
+    asked = chat.case.asked
+    assert chat.say("yes") and not chat.sent and not chat.case.sending
+    assert chat.case.asked == ("day" if asked == "want" else asked), "it asks again, or goes on"
+
+
 def test_address_goes_first_then_asks_for_a_day():
     chat = Chat(reason="address")
     chat.say("The address is wrong. It is Flat 302, Shanti Apartments, Sector 21, near SBI ATM, pincode 560038")

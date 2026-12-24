@@ -8,6 +8,8 @@ import queue
 import threading
 from datetime import datetime, timedelta
 
+import httpx
+
 from . import desk, settings, store, tms
 
 log = logging.getLogger("ndr")
@@ -49,17 +51,20 @@ def run_due(now: datetime) -> datetime | None:
 
 
 def _intake() -> None:
-    if settings.get("PUBLIC_URL") and settings.get("TMS_API_KEY"):
-        _safely(tms.client(settings.get("TMS_API_KEY")).register_webhook, settings.get("PUBLIC_URL").rstrip("/") + "/api/tms/webhook")
+    if settings.public_url() and settings.get("TMS_API_KEY"):
+        _safely(tms.client(settings.get("TMS_API_KEY")).register_webhook, settings.public_url() + "/api/tms/webhook")
     next_poll = settings.now()
     while not stopping.is_set():
         try:
             _safely(look_at, nudges.get(timeout=2))
         except queue.Empty:
             pass
-        if settings.on("AUTO_POLL") and settings.now() >= next_poll:
-            _safely(poll)
+        if settings.now() >= next_poll:
             next_poll = settings.now() + POLL_EVERY
+            if settings.on("KEEP_AWAKE") and settings.public_url():
+                _safely(httpx.get, settings.public_url() + "/health")
+            if settings.on("AUTO_POLL"):
+                _safely(poll)
 
 
 _seen: dict[str, set[str]] = {}

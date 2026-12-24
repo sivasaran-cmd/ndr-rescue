@@ -31,7 +31,9 @@ def test_random_customers(world, seed):
             assert not answer and not new, "nothing at all after a STOP"
         if any(not line.startswith("CUSTOMER_OPTED_OUT") for line in new):
             assert asked in ("confirm", "confirm_return"), f"{text!r} changed the TMS without a confirmation"
-        stopped = stopped or store.get(chat_id).case.status == "opted_out"
+        status = store.get(chat_id).case.status
+        assert answer or stopped or status in ("ops", "closed"), "the agent never goes silent in an open chat"
+        stopped = stopped or status == "opted_out"
         for word in ("refund", "discount", "रिफंड", "தள்ளுபடி"):
             assert word not in answer.lower() or any(p in answer for p in promises), "money is only ever mentioned to say no"
         assert "{" not in answer or "{brand}" in text, "a blank was left unfilled"

@@ -1,0 +1,37 @@
+# Render Blueprint. In Render: New > Blueprint, choose this repository, and fill in the values it asks for.
+services:
+  - type: web
+    name: ndr-rescue
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --no-access-log
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      # Render's free disk is wiped on every restart, so the data lives in a Neon Postgres database (region: Singapore).
+      - key: DATABASE_URL
+        sync: false
+      - key: TMS_API_KEY
+        sync: false
+      - key: OPS_PASSWORD
+        sync: false
+      - key: LOGIN_HINT
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: claude
+      - key: EVAL_HOOKS
+        value: "1"
+      - key: AUTO_POLL
+        value: "1"
+      - key: PILOT_BRANDS
+        value: Plum
+      - key: KEEP_AWAKE
+        value: "1"
