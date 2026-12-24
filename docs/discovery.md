@@ -68,7 +68,7 @@ link), and predicting which orders will fail.
 |---|---|
 | The TMS saves a change but its answer is lost | One key per change, for ever. The TMS never applies a key twice |
 | About 1 call in 5 fails, and only 30 a minute are allowed | Retry with pauses. Customers go ahead of background work |
-| The webhook drops events | Use it as a tip, and go through the full list every 10 minutes |
+| The webhook drops events | Use it as a tip, and go through the full list every 10 minutes, for as long as the pilot has room |
 | Customers write in ways the agent misses | It asks again, and hands over after 3 unclear messages |
 | A wrong slot or a wrong return | Every change is read back and confirmed first |
 

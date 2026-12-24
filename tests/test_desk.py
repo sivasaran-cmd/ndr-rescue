@@ -263,6 +263,17 @@ def test_a_pilot_starts_small(world, monkeypatch):
     assert store.metrics()["contacted"] == 7
 
 
+def test_a_full_pilot_stops_calling_the_tms(world, monkeypatch):
+    monkeypatch.setenv("PILOT_SIZE", "7")
+    jobs.poll()
+    assert world.sandbox.calls == 1, "the first page is enough for seven parcels"
+    jobs.poll()
+    jobs._seen.clear()  # as after a restart
+    jobs.poll()
+    jobs.look_at(world.sandbox.awb("ours", "ADDRESS_ISSUE"))
+    assert world.sandbox.calls == 1
+
+
 def test_webhook_is_only_a_tip(world):
     event = world.client("ours").new_test_parcel("cash", "ta", "Meena")
     assert world.api.post("/api/tms/webhook", json={"type": "ndr.created", "data": {"awb": event["awb"], "customer": {"name": "Fake"}}}).status_code == 200
