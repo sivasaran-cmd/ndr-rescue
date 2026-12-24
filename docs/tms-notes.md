@@ -15,4 +15,5 @@ Its docs are short. This is what we found by calling it on 24 December 2026. `si
 - After an opt-out, every other change is refused with 409 `OPTED_OUT`. The docs don't mention this.
 - Opting out covers one parcel, not the customer.
 - Each key gets its own copy of the same 2,000 customers, with its own AWB numbers.
+- The webhook is quick: all 5 test parcels made on the live app's key arrived within a second.
 - `POST /v1/sandbox/ndr` always copies the first customer, so all test parcels share one phone number and one courier remark.
