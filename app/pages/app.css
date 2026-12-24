@@ -25,6 +25,7 @@ small, .muted { color: var(--muted); font-size: 13px; }
 .message { max-width: min(82%, 520px); padding: 8px 12px 5px; border-radius: 4px 14px 14px 14px; background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; align-self: flex-start; box-shadow: 0 1px 1px #0f1b3314; }
 .message.customer { align-self: flex-end; border-radius: 14px 4px 14px 14px; background: #d9f4cd; }
 .message.ops { background: #fff0d4; }
+.message .tick { margin-right: 6px; }
 .message time { display: block; text-align: right; font-size: 11.5px; color: var(--muted); }
 
 /* Login */

@@ -20,7 +20,9 @@ export async function api(path, body) {
 
 // *Stars* mean bold, as in WhatsApp. Everything is added as text, so a message can never add HTML.
 export function message({ sender, text, at }) {
-  const parts = text.split(/\*([^*\n]+)\*/).map((part, i) => i % 2 ? el('b', {}, part) : part);
+  const tick = text.startsWith('✅ ');  // drawn on its own, because it runs into Tamil and Hindi letters
+  const parts = (tick ? text.slice(2) : text).split(/\*([^*\n]+)\*/).map((part, i) => i % 2 ? el('b', {}, part) : part);
+  if (tick) parts.unshift(el('span', { className: 'tick' }, '✅'));
   const time = new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   return el('div', { className: 'message ' + sender }, ...parts, el('time', { dateTime: at }, time));
 }

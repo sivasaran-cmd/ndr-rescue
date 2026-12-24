@@ -31,6 +31,11 @@ function ago(at) {
   return minutes < 1 ? 'now' : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.round(minutes / 60)} h` : `${Math.round(minutes / 1440)} d`;
 }
 
+function duration(minutes) {
+  if (minutes === null) return ['–', ''];
+  return minutes < 1 ? ['<1', ' min'] : minutes < 90 ? [Math.round(minutes), ' min'] : [(minutes / 60).toFixed(1), ' h'];
+}
+
 function chip(c) {
   const kind = c.status === 'ops' ? 'ops' : c.outcome || c.status;
   const text = { ops: c.held ? 'With the team' : 'Needs the team', open: 'Agent talking', rescued: 'Rescued', returned: 'Returned', opted_out: 'Opted out' }[kind] || 'Ended';
@@ -76,7 +81,7 @@ async function refresh() {
   const none = '–';
   draw('numbers', m, () => [
     ['Contacted', m.contacted], ['Resolved', m.resolved], ['Rescued', m.rescued, m.rescued_pct === null ? '' : ` ${m.rescued_pct}%`],
-    ['Median time to resolve', m.median_minutes === null ? none : m.median_minutes < 90 ? m.median_minutes : (m.median_minutes / 60).toFixed(1), m.median_minutes === null ? '' : m.median_minutes < 90 ? ' min' : ' h'],
+    ['Median time to resolve', ...duration(m.median_minutes)],
     ['Est. cost per rescue', m.cost_per_rescue === null ? none : '₹' + m.cost_per_rescue], ['Waiting for the team', m.views.ops],
   ].map(([name, value, extra]) => el('div', { className: name.startsWith('Waiting') && value ? 'waiting' : '' }, el('dt', {}, name), el('dd', {}, String(value), extra ? el('small', {}, extra) : ''))));
   draw('views', [m.views, view], () => VIEWS.map(([key, name]) =>
