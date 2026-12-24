@@ -62,7 +62,7 @@ A chat counts as right only if the TMS ends up with exactly the expected change,
 | Chats | Right | What it tells us |
 |---|---|---|
 | 300 pilot chats | 300 | Also with a TMS that fails 20% of calls and loses 40% of its answers. The rules were tuned on these |
-| 24 pilot chats on the real sandbox | 24 | The integration works, not only our copy of the TMS |
+| 38 pilot chats on the real sandbox | 38 | The integration works, not only our copy of the TMS. 14 of them went over the web, like the contest's tests |
 | 74 reworded chats | 74 | Written by us, then tuned on |
 | **65 unseen chats** | **56 (86%)** | Written by us before the rules existed, and never tuned on. The fairest guess for new wording |
 
