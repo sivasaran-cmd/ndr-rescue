@@ -15,10 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import desk, flow, jobs, settings, store, tms
+from . import claude, desk, flow, jobs, settings, store, tms
+from .privacy import describe_error
 from .when import delivery_days
 from .wording import day_text
 
+log = logging.getLogger("ndr")
 PAGES = Path(__file__).parent / "pages"
 
 
@@ -27,6 +29,8 @@ async def lifespan(_: FastAPI):
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)  # its lines would show every address we call
     store.engine()
+    if settings.get("LLM_PROVIDER") == "claude" and not claude.enabled():
+        log.warning("ANTHROPIC_API_KEY is empty, so messages are read by the rules only")
     jobs.start()
     yield
     jobs.stopping.set()
@@ -39,8 +43,13 @@ app.mount("/static", StaticFiles(directory=PAGES), name="static")
 
 
 @app.middleware("http")
-async def safe_headers(request: Request, call_next):
-    response = await call_next(request)
+async def safe_answers(request: Request, call_next):
+    try:
+        response = await call_next(request)
+    except Exception as problem:
+        route = request.scope.get("route")  # the pattern, not the address: that would hold the chat's id
+        log.error("%s %s: %s", request.method, getattr(route, "path", "unknown"), describe_error(problem))
+        response = JSONResponse({"detail": "Something went wrong on our side. Please try again."}, 500)
     response.headers.update({
         "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         "X-Content-Type-Options": "nosniff",

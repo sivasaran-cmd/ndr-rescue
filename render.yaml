@@ -6,7 +6,7 @@ services:
     plan: free
     region: singapore
     buildCommand: uv sync --frozen --no-dev
-    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --no-access-log
+    startCommand: uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --timeout-keep-alive 120 --no-access-log
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:

@@ -31,6 +31,7 @@ def ai(monkeypatch, world):
     fake.says = says
     says()
     monkeypatch.setenv("LLM_PROVIDER", "claude")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
     monkeypatch.setattr(claude, "_client", SimpleNamespace(messages=SimpleNamespace(parse=parse)))
     monkeypatch.setattr(claude, "_failures", 0)
     monkeypatch.setattr(claude, "_pause_until", 0.0)
@@ -108,6 +109,11 @@ def test_the_cost_is_counted(world, ai):
         assert db.execute(store.select(store.llm_calls.c.usd)).scalars().all() == [pytest.approx(0.006)]  # 1000 in at $4, 100 out at $20
 
 
-def test_off_by_default(monkeypatch):
+def test_off_unless_chosen_and_given_a_key(monkeypatch):
     monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    assert not claude.enabled()
+    monkeypatch.setenv("LLM_PROVIDER", "claude")
+    assert claude.enabled()
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     assert not claude.enabled()

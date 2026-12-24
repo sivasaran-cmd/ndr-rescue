@@ -94,6 +94,28 @@ def test_starting_twice_gives_the_same_chat(world):
     assert second != first and store.get(first).case.note == "replaced by a newer chat"
 
 
+def test_many_first_chats_with_a_new_key_at_once(world):
+    """The contest may start several chats in the same second, with a key we have never seen."""
+    from concurrent.futures import ThreadPoolExecutor
+    awbs = [world.client("brand-new").new_test_parcel("unreachable", "en", "A")["awb"] for _ in range(12)]
+    with ThreadPoolExecutor(12) as pool:
+        chats = list(pool.map(lambda awb: desk.start("brand-new", awb, "hook")[0], awbs))
+        replies = list(pool.map(lambda c: desk.receive(c, "tomorrow evening") and desk.receive(c, "yes"), chats))
+    assert len(set(chats)) == 12 and all(r[0].startswith("✅") for r in replies)
+    assert all(len(world.history(awb, "brand-new")) == 1 for awb in awbs)
+
+
+def test_a_crash_logs_where_it_happened_but_no_data(world, monkeypatch, caplog):
+    chat_id, _ = world.chat("unreachable")
+    caplog.clear()
+    real = store.say  # the database refuses a message without a sender, and Postgres then repeats the whole row in its error
+    monkeypatch.setattr(store, "say", lambda db, chat, sender, texts: real(db, chat, None, texts))
+    answer = world.api.post(f"/api/chat/{chat_id}", json={"text": "my secret address"})
+    assert answer.status_code == 500 and "secret" not in answer.text
+    assert "/api/chat/{chat_id}: IntegrityError in store.py line" in caplog.text
+    assert "secret" not in caplog.text and chat_id not in caplog.text
+
+
 def test_a_new_chat_knows_what_is_already_booked(world):
     _, awb = world.chat("unreachable", "tomorrow evening", "yes")
     again = world.start(awb)

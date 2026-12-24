@@ -86,8 +86,8 @@ def engine() -> Engine:
 def _open(url: str) -> Engine:
     if not url.startswith("sqlite"):
         # Hosted Postgres closes idle connections, so each one is checked before it is used.
-        return create_engine("postgresql+psycopg://" + url.split("://", 1)[1], pool_pre_ping=True, pool_size=5)
-    made = create_engine(url, connect_args={"timeout": 30})
+        return create_engine("postgresql+psycopg://" + url.split("://", 1)[1], pool_pre_ping=True, pool_size=5, hide_parameters=True)
+    made = create_engine(url, connect_args={"timeout": 30}, hide_parameters=True)  # an error must not log messages or keys
 
     @event.listens_for(made, "connect")
     def prepare(connection, _):
@@ -105,6 +105,15 @@ def transaction():
     return engine().begin()
 
 
+def _add_once(db, table: Table, **values) -> None:
+    """Add a row unless it is there already, even when two chats try at the same moment."""
+    try:
+        with db.begin_nested():
+            db.execute(table.insert().values(**values))
+    except IntegrityError:
+        pass
+
+
 def iso(at: datetime | None = None) -> str:
     return (at or settings.now()).astimezone(settings.IST).isoformat(timespec="seconds")
 
@@ -118,7 +127,7 @@ def tenant_of(key: str) -> str:
 def remember_key(db, key: str) -> None:
     """Kept so that a change can still be finished after a restart."""
     if not db.execute(select(tenants.c.id).where(tenants.c.id == tenant_of(key))).first():
-        db.execute(tenants.insert().values(id=tenant_of(key), api_key=key))
+        _add_once(db, tenants, id=tenant_of(key), api_key=key)
 
 
 def key_of(tenant: str) -> str:
@@ -226,11 +235,7 @@ def settle(db, change_id: str, status: str, result: str) -> None:
 # Opting out
 
 def opt_out(db, chat: Chat) -> None:
-    try:
-        with db.begin_nested():
-            db.execute(opt_outs.insert().values(tenant=chat.tenant, awb=chat.awb, phone_hash=chat.phone_hash if chat.source == "poll" else "", at=iso()))
-    except IntegrityError:
-        pass  # they had opted out before
+    _add_once(db, opt_outs, tenant=chat.tenant, awb=chat.awb, phone_hash=chat.phone_hash if chat.source == "poll" else "", at=iso())
     if chat.source == "poll" and chat.phone_hash:
         # The same person may be waiting for other parcels. STOP covers those chats too.
         others = db.execute(select(chats).where(chats.c.tenant == chat.tenant, chats.c.phone_hash == chat.phone_hash, chats.c.source == "poll",

@@ -4,6 +4,7 @@ What is never sent: anything that may hold an address, and names, phones, emails
 If Claude is off, slow, down, or gives an unusable answer, the rules' reading is used.
 """
 import logging
+import os
 import re
 import threading
 import time
@@ -78,7 +79,7 @@ _failures, _pause_until = 0, 0.0
 
 
 def enabled() -> bool:
-    return settings.get("LLM_PROVIDER") == "claude"
+    return settings.get("LLM_PROVIDER") == "claude" and bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
 def read(text: str, chat_id: str, case: Case, now: datetime) -> Facts:

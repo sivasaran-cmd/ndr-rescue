@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 import httpx
 
 from . import desk, settings, store, tms
+from .privacy import describe_error
 
 log = logging.getLogger("ndr")
 POLL_EVERY = timedelta(minutes=10)  # the client wants every customer reached within 30 minutes
@@ -26,11 +27,11 @@ def start() -> None:
 
 
 def _safely(work, *args) -> None:
-    """One bad parcel must not stop the others. Log the kind of error only, never customer data."""
+    """One bad parcel must not stop the others."""
     try:
         work(*args)
     except Exception as problem:
-        log.error("%s failed: %s", work.__name__, type(problem).__name__)
+        log.error("%s failed: %s", work.__name__, describe_error(problem))
 
 
 def _timers() -> None:

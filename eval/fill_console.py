@@ -46,8 +46,11 @@ def main() -> None:
             return f"{chat['gold']['action']:15} -> {state['status']} {state['outcome']}"
 
         with ThreadPoolExecutor(3) as pool:
-            for line in pool.map(replay, enumerate(chats[:args.chats])):
-                print(line, flush=True)
+            for work in [pool.submit(replay, numbered) for numbered in enumerate(chats[:args.chats])]:
+                try:
+                    print(work.result(), flush=True)
+                except httpx.HTTPError as problem:  # go on with the others
+                    print("failed:", type(problem).__name__, flush=True)
 
 
 if __name__ == "__main__":
