@@ -8,7 +8,7 @@ import threading
 import uuid
 from datetime import datetime, timedelta
 
-from . import brands, claude, flow, privacy, settings, store, tms, voice
+from . import brands, claude, flow, privacy, reader, settings, store, tms, voice
 from .flow import Case, Step
 from .store import Chat
 
@@ -96,8 +96,12 @@ def receive(chat_id: str, text: str) -> list[str]:
         case = chat.case
         with store.transaction() as db:
             store.say(db, chat, "customer", [text])
-        if chat.held or case.status == "opted_out":
-            return []  # a person is answering, or we promised to be quiet
+        if case.status == "opted_out":
+            return []  # we promised to be quiet
+        if chat.held:
+            if not reader.read(text, now).stop:
+                return []  # a person is answering
+            chat.held = False  # STOP counts for the team too
         facts = claude.read(text, chat_id, case, now)
         if case.status in ("ops", "closed"):
             # Nobody has taken over yet, so the agent carries on if there is something it can do.

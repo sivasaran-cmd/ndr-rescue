@@ -195,6 +195,33 @@ def test_stop_in_real_outreach_covers_the_customers_other_parcels(world):
     assert desk.start("ours", third["awb"], "poll", third)[1] == []
 
 
+def test_stop_counts_after_a_person_has_taken_over(world):
+    chat_id, awb = world.chat("unreachable")
+    world.sign_in()
+    world.ops(chat_id, "takeover")
+    assert world.say(chat_id, "tomorrow evening") == "" and world.history(awb) == [], "a person answers now, not the agent"
+    assert world.say(chat_id, "please STOP") == "Done. You won't get any more messages from us."
+    assert world.history(awb) == ["CUSTOMER_OPTED_OUT"]
+    for action, body in (("reply", {"text": "One more question"}), ("takeover", None), ("release", None), ("call", None)):
+        world.ops(chat_id, action, body, status=409)
+    before = len(store.messages_of(chat_id))
+    world.wait(hours=3)
+    assert len(store.messages_of(chat_id)) == before
+
+
+def test_stop_in_one_chat_ends_a_takeover_in_another(world):
+    for event in world.sandbox.events[:2]:
+        event["customer"]["phone"] = "9812345678"
+    jobs.poll()
+    chats = {c["awb"]: c["id"] for c in store.list_chats(source="pilot")}
+    first, second = [chats[awb] for awb in list(world.sandbox.tenants["ours"])[:2]]
+    world.sign_in()
+    world.ops(second, "takeover")
+    world.say(first, "STOP")
+    world.ops(second, "reply", {"text": "One more question"}, status=409)
+    assert store.get(second).case.status == "opted_out"
+
+
 def test_a_reminder_checks_for_stop_one_last_time(world):
     event = world.client("ours").new_test_parcel("unreachable", "en", "A")
     chat_id, _ = desk.start("ours", event["awb"], "poll", event)

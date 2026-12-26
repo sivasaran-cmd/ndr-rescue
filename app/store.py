@@ -247,6 +247,7 @@ def opt_out(db, chat: Chat) -> None:
                                                 chats.c.id != chat.id, chats.c.status.in_(["open", "ops", "closed"]))).all()
         for other in map(_chat, others):
             other.case.status, other.case.note, other.next_step, other.due_at = "opted_out", "opted out in another chat", "", None
+            other.held = False  # the team may not write either
             save(db, other)
 
 
